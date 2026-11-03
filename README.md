@@ -1,4 +1,4 @@
-# SARA MCP: Indiana Medicaid & FSSA Policy Server
+# SARA (Search and Retrieval Assistant) MCP: Indiana Medicaid & FSSA Policy Server
 
 ![MCP](https://img.shields.io/badge/MCP-server-4c1d95)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
@@ -7,9 +7,9 @@
 ![Status](https://img.shields.io/badge/status-private%20testing-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-SARA MCP is a Model Context Protocol (MCP) server that gives AI
-assistants searchable access to Indiana's Medicaid and FSSA
-policy manuals. It returns manual passages, complete sections by
+SARA (Search and Retrieval Assistant) MCP is a Model Context
+Protocol (MCP) server that gives AI assistants searchable access
+to Indiana's Medicaid and FSSA policy manuals. It returns manual passages, complete sections by
 number, and exact figures (amounts, limits, percentages) with
 effective dates and links to the official sources.
 
