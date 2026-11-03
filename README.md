@@ -44,8 +44,8 @@ tools. Verified November 2026:
 - **Grok (free plan): not supported.** Custom connectors require
   a paid plan (approximately $30/mo).
 - **Agent applications (for example, Muse): supported.** An
-  agent with access to the user's computer performs the entire
-  setup when given the agent prompt below.
+  agent adds the connection itself when given the agent prompt
+  below.
 
 All clients connect the same way: the application contacts the
 server at a web address and calls its tools. A public server
@@ -55,37 +55,34 @@ The prompts also work with a privately hosted copy (see
 
 ### Setup prompt: agent applications (Muse and similar)
 
-Paste the following into an AI agent that can work on your
-computer. The agent performs the installation and connection
-itself.
+Paste the following into an AI agent. The agent adds the
+connection in its own settings; there is nothing to install.
 
-> Set up the SARA MCP server for me and connect yourself to it,
-> so I can ask you questions about Indiana Medicaid and FSSA
-> policy and get answers from the actual policy manuals.
+> Add the SARA MCP server as a connector for yourself, so I can
+> ask you questions about Indiana Medicaid and FSSA policy and
+> get answers from the actual policy manuals.
 >
-> The project is here: https://github.com/jamescordrey-ops/sara-mcp
-> Read its README first. Then:
+> The server address is: [paste the SARA address from the top
+> of this page]
+> Project details, if needed:
+> https://github.com/jamescordrey-ops/sara-mcp
 >
-> 1. Obtain the server and its data files (or use the hosted
->    address if one is listed in the README).
-> 2. Install its requirements (Python 3.12 or newer), build its
->    search index from the data files, and start it.
-> 3. Connect yourself to it as an MCP connector at its HTTP
->    address (port 8401, path /mcp). If the address is only
->    reachable on this machine or my home network, expose it
->    with a free Cloudflare Tunnel and use that address.
-> 4. Verify the connection: look up manual section 2615.10.05
+> 1. Register that address as an MCP connector in your own
+>    settings, under the name SARA. The server requires no
+>    authentication.
+> 2. Verify the connection: look up manual section 2615.10.05
 >    with the section tool and show me its title and first
 >    lines. Then ask the figure tool for the Medicaid resource
 >    limit.
-> 5. From now on, when I ask about Indiana Medicaid or FSSA
+> 3. From now on, when I ask about Indiana Medicaid or FSSA
 >    rules, search the manuals first and answer with the
 >    section number and source link attached. Note whenever a
 >    rule differs between the application stage and ongoing
 >    eligibility.
 >
-> Report each step as it completes. Ask before spending money
-> on anything.
+> If your platform cannot add connectors itself, say so plainly
+> and give me the manual steps instead. Ask before spending
+> money on anything.
 
 ### Setup prompt: Claude (free plan is sufficient)
 
@@ -255,7 +252,7 @@ policy for outside servers. Verified November 2026:
   limited to one custom connector. Claude Code accepts the
   server as well.
 - **Muse:** connectors are a core capability, and an agent can
-  complete the setup from the prompt above.
+  add the connection from the prompt above.
 - **ChatGPT:** custom servers require Developer Mode, available
   on paid plans only (Plus $20/mo and above, web). Free accounts
   can use only servers listed by OpenAI.
