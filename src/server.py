@@ -12,6 +12,7 @@ from pathlib import Path
 from mcp.server.mcpserver import MCPServer
 
 from retrieval import Store
+from term_sheet import TERM_SHEET
 
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
 
@@ -42,6 +43,20 @@ def search_manual(query: str, limit: int = 8) -> dict:
     """
     found = store().search(query, limit)
     return {**found, "disclaimer": DISCLAIMER}
+
+
+@mcp.tool()
+def get_term_sheet() -> dict:
+    """Plain words -> the manual's own words, for better searches.
+
+    If the user's question is in everyday language ("does my house
+    count against me?"), call this first, rewrite the question in
+    the manual's terms ("principal place of residence, home
+    exemption, countable resources"), and search the rewritten
+    question. Measured on never-seen questions, rewriting roughly
+    doubled the chance the right document is found.
+    """
+    return {"term_sheet": TERM_SHEET, "disclaimer": DISCLAIMER}
 
 
 @mcp.tool()
@@ -145,6 +160,11 @@ def about() -> dict:
     """What this server covers, how fresh its data is, and how to use it."""
     info = store().meta()
     info["disclaimer"] = DISCLAIMER
+    info["term_sheet_guidance"] = (
+        "If a question arrives in plain everyday words, call "
+        "get_term_sheet first and rewrite it in the manual's terms "
+        "before searching; it roughly doubles retrieval accuracy."
+    )
     info["minimum_model_guidance"] = (
         "Use a current frontier-class model for anything involving "
         "money or eligibility; smaller free models are fine for "

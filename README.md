@@ -2,7 +2,7 @@
 
 ![MCP](https://img.shields.io/badge/MCP-server-4c1d95)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
-![Tools](https://img.shields.io/badge/tools-6%20%2B%201%20prompt-0e7c3e)
+![Tools](https://img.shields.io/badge/tools-7%20%2B%201%20prompt-0e7c3e)
 ![Data](https://img.shields.io/badge/data-Indiana%20FSSA%20%C2%B7%20g0019-b58900)
 ![Status](https://img.shields.io/badge/status-private%20testing-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -145,6 +145,7 @@ automatically.
 | Tool | Description |
 |---|---|
 | `search_manual` | Search the manuals for a question or keywords; returns the best passages with source links |
+| `get_term_sheet` | Plain words -> the manual's own words; rewrite a plain-language question in manual terms before searching (measured: roughly doubles retrieval accuracy) |
 | `read_section` | Open one search passage in full, with neighboring passages |
 | `read_document` | Open a complete document by id |
 | `get_section` | Retrieve a manual section directly by number, e.g. `2615.10.05` (IHCPPM and DFR, labeled) |
