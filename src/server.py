@@ -35,11 +35,13 @@ def store() -> Store:
 def search_manual(query: str, limit: int = 8) -> dict:
     """Search Indiana Medicaid / FSSA policy for a question or keywords.
 
-    Returns the best matching passages, each with its source link.
-    Use read_section to open a passage in full.
+    Check "pins" first: those are curated target sections for
+    questions like this one, saved from prior verified research.
+    Then "results": the best matching passages, each with its
+    source link. Use read_section to open a passage in full.
     """
-    results = store().search(query, limit)
-    return {"results": results, "disclaimer": DISCLAIMER}
+    found = store().search(query, limit)
+    return {**found, "disclaimer": DISCLAIMER}
 
 
 @mcp.tool()
@@ -85,6 +87,55 @@ def get_section(section_number: str) -> dict:
     mention the number, labeled as text matches.
     """
     result = store().get_section(section_number)
+    result["disclaimer"] = DISCLAIMER
+    return result
+
+
+@mcp.tool()
+def get_limits() -> dict:
+    """The headline Indiana Medicaid dollar limits in one call.
+
+    Resource limits, spousal protections, home equity, penalty and
+    income standards, pulled from the figures registry. Every value
+    carries its manual section, the date it took effect, and its
+    source link; check the date and section before relying on a
+    number, and use get_section to read the rule in full.
+    """
+    results = store().limits()
+    return {"results": results, "disclaimer": DISCLAIMER}
+
+
+@mcp.tool()
+def list_chapters() -> dict:
+    """List the manuals' chapters and how many sections each holds.
+
+    Use to orient before browsing: pair with list_sections to see
+    the sections inside a chapter instead of guessing numbers.
+    """
+    return {"chapters": store().chapters(), "disclaimer": DISCLAIMER}
+
+
+@mcp.tool()
+def list_sections(chapter: str, manual: str | None = None) -> dict:
+    """List the sections inside one chapter (e.g. chapter "2600").
+
+    Optionally narrow to one manual ("ihcppm" or "dfr"). Pair with
+    get_section to open any of them in full.
+    """
+    results = store().sections_in_chapter(chapter, manual)
+    return {"sections": results, "disclaimer": DISCLAIMER}
+
+
+@mcp.tool()
+def get_related(section_number: str) -> dict:
+    """Sections connected to a section by cross-reference.
+
+    Returns, per manual, the sections this one points to and the
+    sections that point back at it, with titles. Policy rules chain
+    across sections; check the neighbors before treating one
+    section as the whole rule.
+    """
+    result = store().related(section_number)
     result["disclaimer"] = DISCLAIMER
     return result
 
