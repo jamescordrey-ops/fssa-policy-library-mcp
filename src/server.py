@@ -1,0 +1,136 @@
+"""SARA MCP server: Indiana Medicaid / FSSA policy search tools.
+
+Serves the organized corpus through the Model Context Protocol.
+Every tool result carries its source link and the single disclaimer,
+so answer-writers using this server always see them.
+"""
+import argparse
+import logging
+import sys
+from pathlib import Path
+
+from mcp.server.mcpserver import MCPServer
+
+from retrieval import Store
+
+logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
+
+DISCLAIMER = (
+    "Disclaimer: this is public policy information, not legal or "
+    "case advice. Eligibility is decided by DFR on the facts of an "
+    "individual case; check the linked source and confirm with a "
+    "caseworker before acting."
+)
+
+mcp = MCPServer("sara-indiana-medicaid")
+_store: Store | None = None
+
+
+def store() -> Store:
+    assert _store is not None
+    return _store
+
+
+@mcp.tool()
+def search_manual(query: str, limit: int = 8) -> dict:
+    """Search Indiana Medicaid / FSSA policy for a question or keywords.
+
+    Returns the best matching passages, each with its source link.
+    Use read_section to open a passage in full.
+    """
+    results = store().search(query, limit)
+    return {"results": results, "disclaimer": DISCLAIMER}
+
+
+@mcp.tool()
+def read_section(chunk_id: str) -> dict:
+    """Open one search passage in full, with its neighbors and source."""
+    chunk = store().get_chunk(chunk_id)
+    if chunk is None:
+        return {"error": f"no passage found for {chunk_id}"}
+    chunk["disclaimer"] = DISCLAIMER
+    return chunk
+
+
+@mcp.tool()
+def read_document(doc_id: str) -> dict:
+    """Open a full document by its id, with its source link."""
+    doc = store().get_doc(doc_id)
+    if doc is None:
+        return {"error": f"no document found for {doc_id}"}
+    doc["disclaimer"] = DISCLAIMER
+    return doc
+
+
+@mcp.tool()
+def get_figure(query: str, limit: int = 8) -> dict:
+    """Look up exact figures (dollar amounts, percents, limits) by topic.
+
+    Returns registered figures with their value, unit, the manual
+    section they came from, the date they took effect, and the
+    source link. Use for money and eligibility numbers.
+    """
+    results = store().figures(query, limit)
+    return {"results": results, "disclaimer": DISCLAIMER}
+
+
+@mcp.tool()
+def get_section(section_number: str) -> dict:
+    """Open a manual section directly by its number, e.g. 2615.10.05.
+
+    Use this when a section number is known or cited. Returns the
+    structured record (title, breadcrumb, full text, official source)
+    from the IHCPPM and DFR manuals; if a number exists in both
+    manuals, both come back labeled. Falls back to passages that
+    mention the number, labeled as text matches.
+    """
+    result = store().get_section(section_number)
+    result["disclaimer"] = DISCLAIMER
+    return result
+
+
+@mcp.tool()
+def about() -> dict:
+    """What this server covers, how fresh its data is, and how to use it."""
+    info = store().meta()
+    info["disclaimer"] = DISCLAIMER
+    info["minimum_model_guidance"] = (
+        "Use a current frontier-class model for anything involving "
+        "money or eligibility; smaller free models are fine for "
+        "simple 'what does this section say' lookups."
+    )
+    return info
+
+
+@mcp.prompt()
+def rules_check() -> str:
+    """Phase-first verification prompt for eligibility answers."""
+    return (
+        "Answer from the passages returned by search_manual only, and "
+        "cite the section and source link for every claim. Before "
+        "applying any dollar limit or asset rule, state which phase "
+        "the case is in: application, ongoing eligibility, or a "
+        "specific program year. Rules that apply at application do "
+        "not automatically apply ongoing. If passages disagree or "
+        "the phase is unclear, say so instead of choosing a number. "
+        "End with the disclaimer."
+    )
+
+
+def main() -> int:
+    global _store
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--db", type=Path, default=Path("data/sara.db"))
+    parser.add_argument("--transport", default="stdio", choices=["stdio", "http"])
+    parser.add_argument("--port", type=int, default=8401)
+    args = parser.parse_args()
+    _store = Store(args.db)
+    if args.transport == "http":
+        mcp.run(transport="streamable-http", host="0.0.0.0", port=args.port)
+    else:
+        mcp.run(transport="stdio")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
