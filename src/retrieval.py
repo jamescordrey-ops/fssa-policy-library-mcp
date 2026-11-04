@@ -51,6 +51,7 @@ class Store:
         use_title: bool = True,
         use_dense: bool = True,
     ):
+        self.db_dir = Path(db_path).parent
         self.use_pins = use_pins
         self.use_expand = use_expand
         self.use_title = use_title
@@ -475,7 +476,14 @@ class Store:
                 break
         return out
 
-    def search(self, query: str, limit: int = 8) -> dict:
+    def search(self, query: str, limit: int = 8, pre_expand: bool = False) -> dict:
+        expansion_info = None
+        if pre_expand:
+            from expansion import expand as _pexpand
+            _eq, _added = _pexpand(query)
+            if _added:
+                expansion_info = {"added_terms": _added, "expanded_query": _eq}
+                query = _eq
         qvec = self._encode_query(query) if self.chunk_emb is not None else None
         pinned = self.pins(query, qvec=qvec) if self.use_pins else []
         if self.use_title:
@@ -509,7 +517,11 @@ class Store:
                 capped.append(h)
                 if len(capped) >= limit:
                     break
-            return {"pins": pinned, "results": capped}
+            out = {"pins": pinned, "results": capped}
+            if expansion_info: out["expansion"] = expansion_info
+            figs = self.figures_for_search(out)
+            if figs: out["figures"] = figs
+            return out
         # Dense arm: RRF-fuse the keyword list with the meaning
         # list, the pins+fusion shape from SARA Lite.
         dense_ids = self._dense_ids(qvec, 100)
@@ -529,7 +541,11 @@ class Store:
             score.keys(), key=lambda c: (-score[c], best_rank[c], c)
         )
         results = [by_id[c] for c in ordered[:limit] if c in by_id]
-        return {"pins": pinned, "results": results}
+        out = {"pins": pinned, "results": results}
+        if expansion_info: out["expansion"] = expansion_info
+        figs = self.figures_for_search(out)
+        if figs: out["figures"] = figs
+        return out
 
     def get_chunk(self, chunk_id: str) -> dict | None:
         rows = self._execute(
@@ -611,6 +627,110 @@ class Store:
         "BURIAL",
         "ABLE ACCOUNT",
     )
+
+    def _doc_sections(self) -> dict:
+        """doc_id -> set of section numbers, from the section records."""
+        if getattr(self, "_doc_sec", None) is None:
+            import json as _json
+            mapping: dict[str, set] = {}
+            data_dir = self.db_dir
+            for f in sorted(data_dir.glob("records_*.jsonl")):
+                for line in f.read_text().splitlines():
+                    if not line.strip():
+                        continue
+                    r = _json.loads(line)
+                    if r.get("doc_id") and r.get("section"):
+                        mapping.setdefault(str(r["doc_id"]), set()).add(r["section"])
+            self._doc_sec = mapping
+        return self._doc_sec
+
+    def figures_for_search(self, out: dict) -> list[dict]:
+        """Registered figures tied to the sections in a search result."""
+        # Relevance rule: only figures from the sections the pins
+        # fired on, or the same chapter area (section prefix). Whole
+        # chapter documents contain hundreds of sections, so taking
+        # figures from every section of a result document drowns the
+        # governing numbers in unrelated ones.
+        secs: set[str] = set()
+        prefixes: set[str] = set()
+        for pin in out.get("pins", []):
+            sec = pin.get("section")
+            if sec:
+                secs.add(sec)
+                prefixes.add(sec.split(".")[0])
+        if not secs:
+            return []
+        clauses, params = [], []
+        if secs:
+            clauses.append("section IN (%s)" % ",".join("?" for _ in secs))
+            params += sorted(secs)
+        for px in sorted(prefixes):
+            clauses.append("section LIKE ?")
+            params.append(px + ".%")
+        rows = self._execute(
+            "SELECT figure, title, section, program, effective_date "
+            "FROM figures WHERE unit = 'USD' AND (" + " OR ".join(clauses) + ") "
+            "ORDER BY effective_date DESC, value ASC",
+            tuple(params),
+        )
+        seen, figs = set(), []
+        for r in rows:
+            key = (r["figure"], r["section"])
+            if key in seen:
+                continue
+            seen.add(key)
+            figs.append({
+                "figure": r["figure"],
+                "title": r["title"],
+                "section": r["section"],
+                "program": r["program"],
+                "effective_date": r["effective_date"],
+            })
+            if len(figs) >= 8:
+                break
+        return figs
+
+    def verify_figures(self, text: str) -> dict:
+        """Check every dollar amount in a draft against the book's
+        registered figures. Anything not found is flagged."""
+        import re as _re
+        found, missing, seen = [], [], set()
+        if getattr(self, "_fig_by_value", None) is None:
+            by_value: dict[float, list] = {}
+            for r in self._execute(
+                "SELECT figure, value, title, section, effective_date "
+                "FROM figures WHERE unit = 'USD'"
+            ):
+                if isinstance(r["value"], (int, float)):
+                    by_value.setdefault(float(r["value"]), []).append(
+                        {"figure": r["figure"], "title": r["title"],
+                         "section": r["section"],
+                         "effective_date": r["effective_date"]})
+            self._fig_by_value = by_value
+        by_value = self._fig_by_value
+        for raw in _re.findall(r"\$\s?[\d][\d,]*(?:\.\d{2})?", text or ""):
+            val = float(raw.replace("$", "").replace(",", "").strip())
+            if val in seen:
+                continue
+            seen.add(val)
+            rows = by_value.get(val, [])
+            if rows:
+                found.append({"amount": raw.strip(), "value": val,
+                              "matches": rows[:3],
+                              "more_matches": max(0, len(rows) - 3)})
+            else:
+                missing.append({"amount": raw.strip(), "value": val})
+        return {
+            "checked": len(seen),
+            "found_in_book": found,
+            "not_found": missing,
+            "note": ("Amounts under not_found appear nowhere in the "
+                     "book's registered figures: do not state them as "
+                     "program figures. A found amount is verified ONLY "
+                     "if one of its matches is the right program and a "
+                     "current effective date; the same number often "
+                     "exists for other programs or older years."),
+        }
 
     def limits(self, cap: int = 48, per_group: int = 8) -> list[dict]:
         """Headline dollar limits from the figures registry.

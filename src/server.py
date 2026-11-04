@@ -40,6 +40,9 @@ def search_manual(query: str, limit: int = 8) -> dict:
     questions like this one, saved from prior verified research.
     Then "results": the best matching passages, each with its
     source link. Use read_section to open a passage in full.
+    When the question is about dollar amounts, check "figures" in
+    the result: registered figures for the governing sections,
+    each with its effective date. Use those numbers, not memory.
     """
     found = store().search(query, limit)
     return {**found, "disclaimer": DISCLAIMER}
@@ -121,6 +124,22 @@ def get_limits() -> dict:
 
 
 @mcp.tool()
+def verify_figures(draft: str) -> dict:
+    """Check every dollar amount in a draft answer against the book.
+
+    Call this before giving a final answer that contains dollar
+    figures. Amounts the book does not contain are flagged under
+    not_found. A found amount counts as verified only if one of
+    its matches is the right program with a current effective
+    date; the same number often exists for other programs or
+    older years.
+    """
+    result = store().verify_figures(draft)
+    result["disclaimer"] = DISCLAIMER
+    return result
+
+
+@mcp.tool()
 def list_chapters() -> dict:
     """List the manuals' chapters and how many sections each holds.
 
@@ -165,6 +184,12 @@ def about() -> dict:
         "get_term_sheet first and rewrite it in the manual's terms "
         "before searching; it roughly doubles retrieval accuracy."
     )
+    info["figures_guidance"] = (
+        "Never state a dollar figure from memory. Use the figures "
+        "attached to search results or the figures tools from this "
+        "session, and run verify_figures on any draft answer that "
+        "contains dollar amounts before sending it."
+    )
     info["minimum_model_guidance"] = (
         "Use a current frontier-class model for anything involving "
         "money or eligibility; smaller free models are fine for "
@@ -184,7 +209,10 @@ def rules_check() -> str:
         "specific program year. Rules that apply at application do "
         "not automatically apply ongoing. If passages disagree or "
         "the phase is unclear, say so instead of choosing a number. "
-        "End with the disclaimer."
+        "Take every dollar figure from the figures attached to your "
+        "search results or from the figures tools in this session, "
+        "never from memory, and run verify_figures on your draft "
+        "before answering. End with the disclaimer."
     )
 
 
