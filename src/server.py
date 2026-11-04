@@ -36,6 +36,12 @@ def store() -> Store:
 def search_manual(query: str, limit: int = 8) -> dict:
     """Search Indiana Medicaid / FSSA policy for a question or keywords.
 
+    Every pin and result carries source labels: authority
+    (official_current, official_frozen, regulation, federal,
+    secondary, explainer, verified_answer), source_type, status
+    (final or draft) and, when not official, archive_status. Prefer
+    official_current over secondary or explainer sources.
+
     Check "pins" first: those are curated target sections for
     questions like this one, saved from prior verified research.
     Then "results": the best matching passages, each with its
@@ -44,7 +50,7 @@ def search_manual(query: str, limit: int = 8) -> dict:
     the result: registered figures for the governing sections,
     each with its effective date. Use those numbers, not memory.
     """
-    found = store().search(query, limit)
+    found = store().add_labels(store().search(query, limit))
     return {**found, "disclaimer": DISCLAIMER}
 
 
@@ -102,39 +108,53 @@ def get_section(section_number: str) -> dict:
     structured record (title, breadcrumb, full text, official source)
     from the IHCPPM and DFR manuals; if a number exists in both
     manuals, both come back labeled. Falls back to passages that
-    mention the number, labeled as text matches.
+    mention the number, labeled as text matches. Each result carries
+    authority, source_type, status (and archive_status when not
+    official).
     """
-    result = store().get_section(section_number)
+    result = store().add_labels(store().get_section(section_number))
     result["disclaimer"] = DISCLAIMER
     return result
 
 
 @mcp.tool()
 def get_limits() -> dict:
-    """The headline Indiana Medicaid dollar limits in one call.
+    """The current Indiana Medicaid and SNAP standards in one call.
 
-    Resource limits, spousal protections, home equity, penalty and
-    income standards, pulled from the figures registry. Every value
-    carries its manual section, the date it took effect, and its
-    source link; check the date and section before relying on a
-    number, and use get_section to read the rule in full.
+    "current" lists the standards in force today, Medicaid resource
+    standards first (single and couple), then spousal impoverishment
+    (CSRA min/max, MMMNA, shelter standard, home equity), the
+    transfer-penalty divisor, personal needs allowance and SIL, both
+    burial amounts (they differ by context and both are correct),
+    income standards, then SNAP resource limits, allotments, income
+    standards, deductions and utility allowances. Every value carries
+    its program, effective date (or "not stated in source (checked)"),
+    section and source link. "historical" holds superseded values
+    behind the current ones; never use them for a current answer.
     """
-    results = store().limits()
-    return {"results": results, "disclaimer": DISCLAIMER}
+    result = store().limits()
+    result["disclaimer"] = DISCLAIMER
+    return result
 
 
 @mcp.tool()
-def verify_figures(draft: str) -> dict:
+def verify_figures(draft: str, program: str | None = None) -> dict:
     """Check every dollar amount in a draft answer against the book.
 
     Call this before giving a final answer that contains dollar
-    figures. Amounts the book does not contain are flagged under
-    not_found. A found amount counts as verified only if one of
-    its matches is the right program with a current effective
-    date; the same number often exists for other programs or
-    older years.
+    figures. Every match names its program (medicaid, snap_tanf,
+    federal). The draft's program is read from its wording, or pass
+    program="medicaid" / "snap_tanf" / "federal". Matches for that
+    program come first, current-dated before undated or historical.
+    Trust an amount only when its verdict is verified_current; an
+    other_program_only amount belongs to a different program (often
+    Medicare/SSA) and must not be cited for this one. Amounts the
+    book does not contain are listed under not_found.
     """
-    result = store().verify_figures(draft)
+    if program not in (None, "medicaid", "snap_tanf", "federal"):
+        return {"error": "program must be medicaid, snap_tanf or federal",
+                "disclaimer": DISCLAIMER}
+    result = store().verify_figures(draft, program)
     result["disclaimer"] = DISCLAIMER
     return result
 
@@ -151,9 +171,12 @@ def list_chapters() -> dict:
 
 @mcp.tool()
 def list_sections(chapter: str, manual: str | None = None) -> dict:
-    """List the sections inside one chapter (e.g. chapter "2600").
+    """List the sections inside a chapter or sub-chapter, in manual order.
 
-    Optionally narrow to one manual ("ihcppm" or "dfr"). Pair with
+    Give a chapter ("2600"), a sub-chapter prefix ("2615" or "2615.10")
+    or a section number ("2615.10.05" lists it and its sub-sections).
+    Optionally narrow to one manual ("ihcppm" or "dfr"). Each entry
+    carries its authority and status (final or draft). Pair with
     get_section to open any of them in full.
     """
     results = store().sections_in_chapter(chapter, manual)
@@ -222,10 +245,11 @@ def main() -> int:
     parser.add_argument("--db", type=Path, default=Path("data/sara.db"))
     parser.add_argument("--transport", default="stdio", choices=["stdio", "http"])
     parser.add_argument("--port", type=int, default=8401)
+    parser.add_argument("--host", default="0.0.0.0")
     args = parser.parse_args()
     _store = Store(args.db)
     if args.transport == "http":
-        mcp.run(transport="streamable-http", host="0.0.0.0", port=args.port)
+        mcp.run(transport="streamable-http", host=args.host, port=args.port)
     else:
         mcp.run(transport="stdio")
     return 0
