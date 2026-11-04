@@ -3,7 +3,7 @@
 ![MCP](https://img.shields.io/badge/MCP-server-4c1d95)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![Tools](https://img.shields.io/badge/tools-12%20%2B%201%20prompt-0e7c3e)
-![Data](https://img.shields.io/badge/data-Indiana%20FSSA%20%C2%B7%20g0019-b58900)
+![Data](https://img.shields.io/badge/data-Indiana%20FSSA%20policy-b58900)
 ![Status](https://img.shields.io/badge/status-private%20testing-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -168,19 +168,23 @@ qualifies. That determination belongs to DFR.
 
 ## The data
 
-- **6,440 documents** from Indiana FSSA, the IHCPPM and DFR
+- **6,497 documents** from Indiana FSSA, the IHCPPM and DFR
   policy manuals, Indiana administrative code, and the federal
-  sources those manuals rest on (corpus generation g0019)
-- **56,997 searchable passages**, indexed locally with SQLite
+  sources those manuals rest on (corpus generation g0020)
+- **57,997 searchable passages**, indexed locally with SQLite
   FTS5
 - **11,351 registered figures** with effective dates
-- **1,684 structured sections** with full text and breadcrumbs
+- **1,970 structured sections** with full text and breadcrumbs
 
-The corpus refreshes on the same weekly cycle as the
-[SARA Library](https://jamescordrey-ops.github.io/fssa-medicaid-search/),
-and the search index rebuilds from it in seconds. The `about`
-tool reports the corpus generation and build date on every
-call, so outdated data cannot present itself as current.
+The corpus is rebuilt from the
+[SARA Library](https://jamescordrey-ops.github.io/fssa-medicaid-search/)
+pipeline, and the search index rebuilds from it in seconds.
+The current build (Build 2, November 2026) completed the
+IHCPPM chapter set, added federal and waiver sources, and
+re-verified the registered figures against their sources.
+The `about` tool reports the corpus generation and build
+date on every call, so outdated data cannot present itself
+as current.
 
 ## Running your own copy
 
@@ -207,7 +211,7 @@ index:
 
 ```bash
 .venv/bin/python src/build_index.py \
-  --corpus data/g0019_docs.jsonl --db data/sara.db
+  --corpus data/g0020_docs.jsonl --db data/sara.db
 ```
 
 ### Run
@@ -293,6 +297,13 @@ src/
   server.py       the MCP server (tools + the rules_check prompt)
   retrieval.py    search, section, figure, and document lookups
   build_index.py  builds data/sara.db from the corpus files
+  term_sheet.py   plain-language to manual-term mappings
+  expansion.py    query expansion terms
+  doc_labels.py   source authority and status labels
+  phase3_rank.py  authority-aware section ranking
+  section_rank.py section-number routing and aliases
+  named_figures.py named figure registry lookups
+  figure_dates.py figure effective-date handling (build time)
 data/             corpus + registries + the built index (not in git)
 start.sh          runs the hosted (HTTP) form
 ```
