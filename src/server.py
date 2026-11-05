@@ -1,4 +1,4 @@
-"""SARA MCP server: Indiana Medicaid / FSSA policy search tools.
+"""FSSA Policy Library MCP server: Indiana Medicaid / FSSA policy search tools.
 
 Serves the organized corpus through the Model Context Protocol.
 Every tool result carries its source link and the single disclaimer,
@@ -23,7 +23,7 @@ DISCLAIMER = (
     "caseworker before acting."
 )
 
-mcp = MCPServer("sara-indiana-medicaid")
+mcp = MCPServer("fssa-policy-library")
 _store: Store | None = None
 
 

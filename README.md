@@ -1,4 +1,4 @@
-# SARA (Search and Retrieval Assistant) MCP: Indiana Medicaid & FSSA Policy Server
+# FSSA Policy Library MCP: Indiana Medicaid & FSSA Policy Server
 
 ![MCP](https://img.shields.io/badge/MCP-server-4c1d95)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
@@ -7,7 +7,7 @@
 ![Status](https://img.shields.io/badge/status-private%20testing-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-SARA (Search and Retrieval Assistant) MCP is a Model Context
+The FSSA Policy Library MCP is a Model Context
 Protocol (MCP) server that gives AI assistants searchable access
 to Indiana's Medicaid and FSSA policy manuals. It returns manual passages, complete sections by
 number, and exact figures (amounts, limits, percentages) with
@@ -15,7 +15,7 @@ effective dates and links to the official sources.
 
 The server supplies data only. It contains no AI model and
 requires no API keys. The user's AI application performs the
-reading and reasoning; SARA performs the retrieval. Usage cost
+reading and reasoning; the library server performs the retrieval. Usage cost
 therefore stays with the person asking, on whatever plan they
 already have.
 
@@ -36,7 +36,7 @@ tools. Verified November 2026:
 
 - **Claude (free plan): supported.** Custom connectors are
   available on all Claude plans. The free plan allows one custom
-  connector; SARA requires only one. Paid plans (Pro, $20/mo)
+  connector; this server requires only one. Paid plans (Pro, $20/mo)
   raise the limit.
 - **ChatGPT (free plan): not supported.** Adding a custom server
   requires Developer Mode, which is limited to paid plans
@@ -58,17 +58,17 @@ The prompts also work with a privately hosted copy (see
 Paste the following into an AI agent. The agent adds the
 connection in its own settings; there is nothing to install.
 
-> Add the SARA MCP server as a connector for yourself, so I can
+> Add the FSSA Policy Library MCP server as a connector for yourself, so I can
 > ask you questions about Indiana Medicaid and FSSA policy and
 > get answers from the actual policy manuals.
 >
-> The server address is: [paste the SARA address from the top
+> The server address is: [paste the server address from the top
 > of this page]
 > Project details, if needed:
-> https://github.com/jamescordrey-ops/sara-mcp
+> https://github.com/jamescordrey-ops/fssa-policy-library-mcp
 >
 > 1. Register that address as an MCP connector in your own
->    settings, under the name SARA. The server requires no
+>    settings, under the name FSSA Policy Library. The server requires no
 >    authentication.
 > 2. Verify the connection: look up manual section 2615.10.05
 >    with the section tool and show me its title and first
@@ -91,20 +91,20 @@ paste the following. Claude provides the steps; four clicks in
 its settings are required, after which the connection is
 available in every chat.
 
-> I want to connect you to the SARA MCP server so you can answer
+> I want to connect you to the FSSA Policy Library MCP server so you can answer
 > my Indiana Medicaid questions from the official policy
-> manuals. The server address is: [paste the SARA address from
+> manuals. The server address is: [paste the server address from
 > the top of this page]
 >
 > Walk me through adding it as a custom connector, one step at
 > a time, and wait for me to confirm each step. The steps are:
 > Customize, then Connectors, then Add custom connector, name it
-> SARA, paste the address, and add it. My free account allows
+> FSSA Policy Library, paste the address, and add it. My free account allows
 > one custom connector, and this is the one I want.
 >
 > When it is connected, verify it: look up manual section
 > 2615.10.05 and tell me what it covers. Then, whenever I ask
-> about Indiana Medicaid or FSSA rules, search SARA first and
+> about Indiana Medicaid or FSSA rules, search the library first and
 > answer with the section number and source link.
 
 ### Setup prompt: ChatGPT (Plus plan or higher)
@@ -113,9 +113,9 @@ The free ChatGPT plan cannot add outside servers. On a paid
 plan, in the web version, paste the following. ChatGPT provides
 the steps for the two settings involved.
 
-> I want to connect you to the SARA MCP server so you can answer
+> I want to connect you to the FSSA Policy Library MCP server so you can answer
 > my Indiana Medicaid questions from the official policy
-> manuals. The server address is: [paste the SARA address from
+> manuals. The server address is: [paste the server address from
 > the top of this page]
 >
 > Walk me through it one step at a time and wait for me to
@@ -124,19 +124,19 @@ the steps for the two settings involved.
 > 1. Turn on Developer Mode for my account and tell me exactly
 >    where the switch is on my screen.
 > 2. Add the server: on the Plugins page choose Add, then
->    Create MCP App, name it SARA, and paste the address.
+>    Create MCP App, name it FSSA Policy Library, and paste the address.
 > 3. In this chat, turn on Developer Mode from the + menu and
->    tick SARA so you can use it here.
+>    tick FSSA Policy Library so you can use it here.
 >
 > When it is connected, verify it: look up manual section
 > 2615.10.05 and tell me what it covers. Then, whenever I ask
-> about Indiana Medicaid or FSSA rules, search SARA first and
+> about Indiana Medicaid or FSSA rules, search the library first and
 > answer with the section number and source link.
 
 ### Grok (paid plan)
 
 No prompt is required. At grok.com, open **Connectors**, choose
-**New Connector**, then **Custom**, and paste the SARA address
+**New Connector**, then **Custom**, and paste the server address
 from the top of this page. Grok discovers the tools
 automatically.
 
@@ -177,7 +177,7 @@ qualifies. That determination belongs to DFR.
 - **1,970 structured sections** with full text and breadcrumbs
 
 The corpus is rebuilt from the
-[SARA Library](https://jamescordrey-ops.github.io/fssa-medicaid-search/)
+[FSSA Policy Library](https://jamescordrey-ops.github.io/fssa-policy-library/)
 pipeline, and the search index rebuilds from it in seconds.
 The current build (Build 2, November 2026) completed the
 IHCPPM chapter set, added federal and waiver sources, and
@@ -195,12 +195,12 @@ copy of the server on your own machine or server.
 
 Python 3.12 or newer is required. The code is in this
 repository. The data files are distributed alongside it; they
-are rebuilt from the SARA Library pipeline and are not
+are rebuilt from the FSSA Policy Library pipeline and are not
 committed here.
 
 ```bash
-git clone https://github.com/jamescordrey-ops/sara-mcp.git
-cd sara-mcp
+git clone https://github.com/jamescordrey-ops/fssa-policy-library-mcp.git
+cd fssa-policy-library-mcp
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
@@ -235,10 +235,10 @@ Claude Desktop / Claude Code (local stdio):
 ```json
 {
   "mcpServers": {
-    "sara": {
-      "command": "/path/to/sara-mcp/.venv/bin/python",
-      "args": ["/path/to/sara-mcp/src/server.py",
-               "--db", "/path/to/sara-mcp/data/sara.db"]
+    "fssa-policy-library": {
+      "command": "/path/to/fssa-policy-library-mcp/.venv/bin/python",
+      "args": ["/path/to/fssa-policy-library-mcp/src/server.py",
+               "--db", "/path/to/fssa-policy-library-mcp/data/sara.db"]
     }
   }
 }
@@ -308,12 +308,13 @@ data/             corpus + registries + the built index (not in git)
 start.sh          runs the hosted (HTTP) form
 ```
 
-## The SARA projects
+## One library, two doors
 
-SARA MCP is one of three related projects: **SARA Unified**
-(the original local assistant build, now in cold storage),
-**SARA Library** (the public search site, updated weekly), and
-**SARA MCP** (this server). A single corpus feeds all three.
+The FSSA Policy Library is a single project with one corpus
+and two doors: the public search site, which also packages
+found sections for pasting into any AI chat, and this MCP
+server, for AI applications that accept connectors. One
+weekly build feeds both.
 
 ## License
 

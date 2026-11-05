@@ -428,7 +428,7 @@ class Store(Phase3Mixin):
                             {
                                 "pinned": True,
                                 "kind": "section",
-                                "why": "saved question pattern (SARA anchors)",
+                                "why": "saved question pattern (library anchors)",
                                 "section": r["section"],
                                 "manual": r["manual_id"],
                                 "title": r["title"],
