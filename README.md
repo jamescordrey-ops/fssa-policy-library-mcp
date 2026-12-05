@@ -6,6 +6,9 @@
 ![Data](https://img.shields.io/badge/data-Indiana%20FSSA%20policy-b58900)
 ![Status](https://img.shields.io/badge/status-private%20testing-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
+![Last commit](https://img.shields.io/github/last-commit/jamescordrey-ops/fssa-policy-library-mcp)
+![Top language](https://img.shields.io/github/languages/top/jamescordrey-ops/fssa-policy-library-mcp)
+![Stars](https://img.shields.io/github/stars/jamescordrey-ops/fssa-policy-library-mcp)
 
 The FSSA Policy Library MCP is a Model Context
 Protocol (MCP) server that gives AI assistants searchable access
